@@ -1,24 +1,37 @@
 // fitness-app-v0.2/lib/exerciseDB.ts - Đã sửa lỗi khai báo lại
-import axios from 'axios';
-// import Constants from 'expo-constants'; //
-// Chỉ giữ lại dòng hardcode này 
-const apiKey = "2b92f02a40mshb86100e8188a10dp13e269jsn77f3e5b00fba";
-console.log('API Key (Hardcoded để debug):', apiKey);
+import axios from "axios";
+import Constants from "expo-constants";
+// Đọc key: ưu tiên EXPO_PUBLIC_ env; bỏ qua chuỗi placeholder từ app.json (ví dụ: "process.env...")
+const rawFromConfig = (Constants?.expoConfig as any)?.extra?.rapidApiKey as
+  | string
+  | undefined;
+const apiKeyFromConfig =
+  rawFromConfig &&
+  typeof rawFromConfig === "string" &&
+  !rawFromConfig.includes("process.env")
+    ? rawFromConfig
+    : "";
+const apiKeyFromEnv =
+  (process.env?.EXPO_PUBLIC_RAPIDAPI_EXERCISEDB_KEY as string | undefined) ||
+  "";
+const apiKey = apiKeyFromEnv || apiKeyFromConfig || "";
 
-const apiHost = 'exercisedb.p.rapidapi.com';
-const baseUrl = 'https://exercisedb.p.rapidapi.com';
+const apiHost = "exercisedb.p.rapidapi.com";
+const baseUrl = "https://exercisedb.p.rapidapi.com";
 
 // Thêm kiểm tra để đảm bảo key không rỗng trước khi tạo client
-if (typeof apiKey !== 'string' || !apiKey) {
-  console.error("API Key bị thiếu hoặc không hợp lệ! Không thể tạo API client.");
+if (typeof apiKey !== "string" || !apiKey) {
+  console.warn(
+    "[ExerciseDB] RapidAPI key thiếu. Đặt EXPO_PUBLIC_RAPIDAPI_EXERCISEDB_KEY trong môi trường hoặc cung cấp extra.rapidApiKey hợp lệ."
+  );
 }
 
 const api = axios.create({
-  baseURL: baseUrl,
-  headers: {
-    'X-RapidAPI-Key': apiKey,
-    'X-RapidAPI-Host': apiHost,
-  },
+  baseURL: baseUrl,
+  headers: {
+    "X-RapidAPI-Key": apiKey,
+    "X-RapidAPI-Host": apiHost,
+  },
 });
 // Định nghĩa kiểu dữ liệu trả về từ API (sẽ chi tiết hơn ở bước sau)
 export interface Exercise {
@@ -33,24 +46,24 @@ export interface Exercise {
 }
 
 export const fetchBodyParts = async (): Promise<string[]> => {
-    // Thêm kiểm tra key trước khi gọi API
-    if (!apiKey) {
-        console.error("Skipping fetchBodyParts: API Key is missing");
-        return Promise.resolve([]); // Trả về mảng rỗng nếu thiếu key
-    }
-    try {
-        const response = await api.get('/exercises/bodyPartList');
-        return response.data;
-    } catch (error) {
-        console.error('Failed to fetch body parts:', error); // Giữ lại log lỗi
-        return []; // Trả về mảng rỗng khi có lỗi
-    }
+  // Thêm kiểm tra key trước khi gọi API
+  if (!apiKey) {
+    return Promise.resolve([]);
+  }
+  try {
+    const response = await api.get("/exercises/bodyPartList");
+    return response.data;
+  } catch (error) {
+    console.error("Failed to fetch body parts:", error); // Giữ lại log lỗi
+    return []; // Trả về mảng rỗng khi có lỗi
+  }
 };
 
 export const fetchExercisesByBodyPart = async (
   bodyPart: string
 ): Promise<Exercise[]> => {
   try {
+    if (!apiKey) return [];
     // Giới hạn số lượng bài tập trả về bằng param limit (ví dụ: 50) để tránh quá tải
     const response = await api.get(
       `/exercises/bodyPart/${encodeURIComponent(bodyPart)}?limit=50`
@@ -70,11 +83,27 @@ export const fetchExerciseById = async (
   id: string
 ): Promise<Exercise | null> => {
   try {
+    if (!apiKey) return null;
     const response = await api.get(`/exercises/exercise/${id}`);
     // console.log(`Exercise Detail for ${id} Response:`, response.data); // Debugging
     return response.data;
   } catch (error) {
     console.error(`Failed to fetch exercise with id ${id}:`, error);
     return null;
+  }
+};
+
+export const fetchExercisesByName = async (
+  name: string
+): Promise<Exercise[]> => {
+  try {
+    if (!apiKey) return [];
+    const response = await api.get(
+      `/exercises/name/${encodeURIComponent(name)}`
+    );
+    return response.data || [];
+  } catch (error) {
+    console.error(`Failed to search exercises by name ${name}:`, error);
+    return [];
   }
 };

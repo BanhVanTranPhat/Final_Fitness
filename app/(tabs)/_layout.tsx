@@ -1,6 +1,13 @@
 // fitness-app-v0.2/app/(tabs)/_layout.tsx
 import { Tabs } from "expo-router";
-import { Home, Dumbbell, Apple, User } from "lucide-react-native";
+import {
+  Home,
+  Dumbbell,
+  Apple,
+  User,
+  Heart,
+  Search,
+} from "lucide-react-native";
 
 export default function TabsLayout() {
   return (
@@ -44,6 +51,24 @@ export default function TabsLayout() {
         options={{
           title: "Dinh dưỡng",
           tabBarIcon: ({ color, size }) => <Apple color={color} size={size} />,
+        }}
+      />
+
+      {/* Màn hình Tìm kiếm */}
+      <Tabs.Screen
+        name="search"
+        options={{
+          title: "Tìm kiếm",
+          tabBarIcon: ({ color, size }) => <Search color={color} size={size} />,
+        }}
+      />
+
+      {/* Màn hình Yêu thích */}
+      <Tabs.Screen
+        name="favorites"
+        options={{
+          title: "Yêu thích",
+          tabBarIcon: ({ color, size }) => <Heart color={color} size={size} />,
         }}
       />
 

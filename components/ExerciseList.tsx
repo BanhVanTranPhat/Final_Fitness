@@ -1,9 +1,21 @@
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ListRenderItemInfo } from 'react-native';
-import React from 'react';
-import { useRouter, Router } from 'expo-router'; // Import Router type
-import { Image } from 'expo-image'; // expo-image thường đã có types
-import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  StyleSheet,
+  ListRenderItemInfo,
+} from "react-native";
+import React from "react";
+import { useRouter, Router } from "expo-router"; // Import Router type
+import { Image } from "expo-image"; // expo-image thường đã có types
+import {
+  widthPercentageToDP as wp,
+  heightPercentageToDP as hp,
+} from "react-native-responsive-screen";
+import Animated, { FadeInDown } from "react-native-reanimated";
+import { useFavorites } from "../context/favorites-context";
+import { Heart } from "lucide-react-native";
 
 // --- Định nghĩa Type cho một Exercise Item ---
 // (Bạn nên đặt type này ở một file dùng chung nếu sử dụng ở nhiều nơi)
@@ -32,26 +44,58 @@ interface ExerciseCardProps {
 
 // --- Component ExerciseCard ---
 const ExerciseCard: React.FC<ExerciseCardProps> = ({ item, router, index }) => {
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const fav = isFavorite(item.id);
   // Lưu ý: Truyền cả object 'item' qua params có thể gây lỗi nếu 'item' chứa
   // các giá trị không thể serialize (functions, Date objects phức tạp,...).
   // Cách tốt hơn là chỉ truyền ID hoặc các thông tin cần thiết.
   // Tuy nhiên, để giữ nguyên logic gốc, chúng ta vẫn truyền 'item'.
   const handlePress = () => {
-    // router.push({ pathname: '/exerciseDetails', params: item });
+    if (item.id) {
+      router.push(`/exerciseDetail/${encodeURIComponent(item.id)}`);
+    }
   };
 
   return (
-    <Animated.View entering={FadeInDown.duration(400).delay(index * 200).springify()}>
-      <TouchableOpacity onPress={handlePress} style={styles.cardTouchable} className="flex py-3 space-y-2">
+    <Animated.View
+      entering={FadeInDown.duration(400)
+        .delay(index * 200)
+        .springify()}
+    >
+      <TouchableOpacity
+        onPress={handlePress}
+        style={styles.cardTouchable}
+        className="flex py-3 space-y-2"
+      >
         {/* Container cho ảnh với shadow */}
-        <View style={styles.imageContainer} className="bg-white shadow rounded-[25px]">
+        <View
+          style={styles.imageContainer}
+          className="bg-white shadow rounded-[25px]"
+        >
           <Image
-            source={{ uri: item.gifUrl }}
-            contentFit='cover'
+            source={{ uri: item.gifUrl, cache: "force-cache" as any }}
+            contentFit="cover"
             style={styles.cardImage}
-            className="rounded-[25px]" // className cho border radius
-            transition={200} // Thêm hiệu ứng transition mượt mà cho expo-image
+            className="rounded-[25px]"
+            transition={200}
           />
+          <TouchableOpacity
+            onPress={() =>
+              toggleFavorite({
+                id: item.id,
+                name: item.name,
+                gifUrl: item.gifUrl,
+              })
+            }
+            style={styles.favButton}
+            activeOpacity={0.8}
+          >
+            <Heart
+              color={fav ? "#e11d48" : "#999"}
+              fill={fav ? "#e11d48" : "transparent"}
+              size={22}
+            />
+          </TouchableOpacity>
         </View>
 
         {/* Tên bài tập */}
@@ -74,7 +118,10 @@ const ExerciseList: React.FC<ExerciseListProps> = ({ data }) => {
   const router: Router = useRouter(); // Thêm type Router
 
   // --- Hàm Render Item cho FlatList ---
-  const renderExerciseItem = ({ item, index }: ListRenderItemInfo<Exercise>): JSX.Element => {
+  const renderExerciseItem = ({
+    item,
+    index,
+  }: ListRenderItemInfo<Exercise>): JSX.Element => {
     return <ExerciseCard router={router} index={index} item={item} />;
   };
 
@@ -91,7 +138,7 @@ const ExerciseList: React.FC<ExerciseListProps> = ({ data }) => {
       />
     </View>
   );
-}
+};
 
 // --- StyleSheet ---
 const styles = StyleSheet.create({
@@ -104,7 +151,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(4), // Thêm padding ngang để tránh sát viền
   },
   listColumnWrapper: {
-    justifyContent: 'space-between',
+    justifyContent: "space-between",
   },
   cardTouchable: {
     // className="flex py-3 space-y-2"
@@ -113,7 +160,7 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     // className="bg-white shadow rounded-[25px]"
-    backgroundColor: 'white',
+    backgroundColor: "white",
     borderRadius: 25,
     // Shadow styles (cần điều chỉnh cho phù hợp)
     shadowColor: "#000",
@@ -125,19 +172,27 @@ const styles = StyleSheet.create({
     shadowRadius: 2.62,
     elevation: 4,
   },
+  favButton: {
+    position: "absolute",
+    right: 10,
+    top: 10,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    borderRadius: 16,
+    padding: 6,
+  },
   cardImage: {
-    width: '100%', // Chiếm hết chiều rộng container
+    width: "100%", // Chiếm hết chiều rộng container
     height: wp(52), // Giữ nguyên tỉ lệ chiều cao
     // borderRadius: 25, // className đã xử lý
   },
   cardText: {
     fontSize: hp(1.7),
     // className="text-neutral-700 font-semibold ml-1 tracking-wide"
-    color: '#404040', // text-neutral-700
-    fontWeight: '600', // font-semibold
+    color: "#404040", // text-neutral-700
+    fontWeight: "600", // font-semibold
     marginLeft: wp(1), // ml-1
     // letterSpacing: 0.5, // tracking-wide (tùy chỉnh)
-  }
+  },
 });
 
 export default ExerciseList;

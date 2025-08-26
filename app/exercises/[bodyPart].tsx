@@ -1,5 +1,5 @@
 // fitness-app-v0.2/app/exercises/[bodyPart].tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Image,
+  TextInput,
 } from "react-native";
 import { useLocalSearchParams, Stack, useRouter } from "expo-router";
 import { fetchExercisesByBodyPart, Exercise } from "../../lib/exerciseDB"; // Đảm bảo có hàm này và đường dẫn đúng
@@ -18,6 +19,8 @@ export default function BodyPartExercisesScreen() {
   const { bodyPart } = useLocalSearchParams<{ bodyPart: string }>(); // Lấy tên nhóm cơ
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   // Decode tên nhóm cơ phòng trường hợp có ký tự đặc biệt
@@ -42,7 +45,9 @@ export default function BodyPartExercisesScreen() {
         if (data && data.length > 0) {
           setExercises(data);
         } else {
-          setError(`Không tìm thấy bài tập nào cho nhóm cơ "${capitalizedBodyPart}".`);
+          setError(
+            `Không tìm thấy bài tập nào cho nhóm cơ "${capitalizedBodyPart}".`
+          );
         }
       } catch (err) {
         console.error(err);
@@ -78,10 +83,54 @@ export default function BodyPartExercisesScreen() {
     );
   };
 
+  const uniqueTargets = useMemo(
+    () => Array.from(new Set(exercises.map((e) => e.target))).sort(),
+    [exercises]
+  );
+  const uniqueEquipments = useMemo(
+    () => Array.from(new Set(exercises.map((e) => e.equipment))).sort(),
+    [exercises]
+  );
+  const [selectedTarget, setSelectedTarget] = useState<string | null>(null);
+  const [selectedEquipment, setSelectedEquipment] = useState<string | null>(
+    null
+  );
+
+  const onRefresh = useCallback(async () => {
+    if (!decodedBodyPart) return;
+    setRefreshing(true);
+    try {
+      const data = await fetchExercisesByBodyPart(decodedBodyPart);
+      setExercises(data || []);
+    } catch (e) {
+      // giữ nguyên lỗi cũ
+    } finally {
+      setRefreshing(false);
+    }
+  }, [decodedBodyPart]);
+
+  const filtered = useMemo(() => {
+    if (!query.trim()) return exercises;
+    const q = query.trim().toLowerCase();
+    let arr = exercises.filter(
+      (e) =>
+        e.name.toLowerCase().includes(q) || e.target.toLowerCase().includes(q)
+    );
+    if (selectedTarget) {
+      arr = arr.filter((e) => e.target === selectedTarget);
+    }
+    if (selectedEquipment) {
+      arr = arr.filter((e) => e.equipment === selectedEquipment);
+    }
+    return arr;
+  }, [exercises, query, selectedTarget, selectedEquipment]);
+
   if (loading) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: `Đang tải ${capitalizedBodyPart}...` }} />
+        <Stack.Screen
+          options={{ title: `Đang tải ${capitalizedBodyPart}...` }}
+        />
         <ActivityIndicator size="large" color="#007AFF" />
       </View>
     );
@@ -92,7 +141,10 @@ export default function BodyPartExercisesScreen() {
       <View style={styles.center}>
         <Stack.Screen options={{ title: "Lỗi" }} />
         <Text style={styles.errorText}>{error}</Text>
-         <TouchableOpacity style={styles.goBackButton} onPress={() => router.back()}>
+        <TouchableOpacity
+          style={styles.goBackButton}
+          onPress={() => router.back()}
+        >
           <Text style={styles.goBackButtonText}>Quay lại</Text>
         </TouchableOpacity>
       </View>
@@ -102,13 +154,104 @@ export default function BodyPartExercisesScreen() {
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
-      {/* Đặt title header bằng tên nhóm cơ */}
-      <Stack.Screen options={{ title: capitalizedBodyPart }} />
+      {/* Đặt title header bằng tên nhóm cơ + nút Back */}
+      <Stack.Screen
+        options={{
+          title: capitalizedBodyPart,
+          headerLeft: () => (
+            <TouchableOpacity
+              onPress={() => router.back()}
+              style={{ paddingHorizontal: 12, paddingVertical: 6 }}
+            >
+              <Text style={{ fontSize: 16 }}>Back</Text>
+            </TouchableOpacity>
+          ),
+        }}
+      />
       <FlatList
-        data={exercises}
+        data={filtered}
         renderItem={renderExerciseItem}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContentContainer}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        ListHeaderComponent={
+          <View style={styles.searchContainer}>
+            <Image
+              source={require("../../assets/images/icon.png")}
+              style={styles.searchIcon}
+            />
+            <TextInput
+              placeholder={`Tìm trong ${capitalizedBodyPart}...`}
+              placeholderTextColor="#999"
+              value={query}
+              onChangeText={setQuery}
+              style={styles.searchInput}
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+            />
+            {/* Filter chips */}
+            <View style={styles.filterRow}>
+              <FlatList
+                data={uniqueTargets}
+                keyExtractor={(t) => t}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    onPress={() =>
+                      setSelectedTarget((prev) => (prev === item ? null : item))
+                    }
+                    style={[
+                      styles.chip,
+                      selectedTarget === item && styles.chipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        selectedTarget === item && styles.chipTextActive,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              />
+            </View>
+            <View style={styles.filterRow}>
+              <FlatList
+                data={uniqueEquipments}
+                keyExtractor={(t) => t}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    onPress={() =>
+                      setSelectedEquipment((prev) =>
+                        prev === item ? null : item
+                      )
+                    }
+                    style={[
+                      styles.chip,
+                      selectedEquipment === item && styles.chipActive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        selectedEquipment === item && styles.chipTextActive,
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              />
+            </View>
+          </View>
+        }
       />
     </View>
   );
@@ -129,6 +272,36 @@ const styles = StyleSheet.create({
   listContentContainer: {
     padding: 15,
   },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+    elevation: 2,
+  },
+  searchIcon: { width: 18, height: 18, tintColor: "#888" },
+  searchInput: {
+    marginLeft: 8,
+    color: "#666",
+  },
+  filterRow: {
+    marginTop: 10,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: "#f3f4f6",
+    borderRadius: 999,
+    marginRight: 8,
+  },
+  chipActive: {
+    backgroundColor: "#111827",
+  },
+  chipText: { color: "#374151", textTransform: "capitalize" },
+  chipTextActive: { color: "#fff" },
   itemContainer: {
     backgroundColor: "#fff",
     flexDirection: "row", // Hiển thị ảnh và text cạnh nhau
@@ -147,7 +320,7 @@ const styles = StyleSheet.create({
     height: 60,
     marginRight: 15,
     borderRadius: 5, // Bo góc ảnh
-    backgroundColor: '#eee', // Nền chờ
+    backgroundColor: "#eee", // Nền chờ
   },
   itemTextContainer: {
     flex: 1, // Cho phép text chiếm phần còn lại
@@ -170,7 +343,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 20,
   },
-   goBackButton: {
+  goBackButton: {
     marginTop: 20,
     paddingVertical: 10,
     paddingHorizontal: 25,

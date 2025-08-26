@@ -7,20 +7,17 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  Image,
   Alert,
   ActivityIndicator,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { signIn } from "../../lib/auth";
-
+export var UserEmail = '';
 const index = () => {
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-
   const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert("Lỗi", "Vui lòng điền đầy đủ thông tin");
@@ -35,6 +32,7 @@ const index = () => {
       if (result.success) {
         // Chuyển hướng đến trang chủ
         router.replace("./(tabs)");
+        UserEmail = email;
       } else {
         Alert.alert("Lỗi", "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.");
       }
@@ -118,7 +116,6 @@ const index = () => {
     </KeyboardAvoidingView>
   );
 }
-
 export default index
 
 const styles = StyleSheet.create({

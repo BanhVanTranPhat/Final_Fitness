@@ -1,30 +1,95 @@
-# 1. cài đặt node_module
+<div align="center">
 
+# Fitness App (Expo + React Native)
+
+Ứng dụng theo dõi tập luyện và dinh dưỡng, hỗ trợ thư viện bài tập, gợi ý món ăn, yêu thích và lịch sử luyện tập. Xây dựng bằng Expo Router, TypeScript và Supabase.
+
+</div>
+
+---
+
+## Tính năng chính
+
+- Màn hình Trang chủ được cá nhân hóa: lời chào theo thời gian, mục tiêu của bạn, gợi ý tập luyện trong ngày
+- Kho bài tập theo nhóm cơ, xem chi tiết động tác, hướng dẫn, cơ mục tiêu, thiết bị
+- Tìm kiếm bài tập theo tên và bộ lọc
+- Yêu thích bài tập, ghi nhận hoàn thành và lịch sử
+- Dinh dưỡng: gợi ý công thức từ Spoonacular
+- Điều hướng đa tab với Expo Router
+
+## Công nghệ
+
+- React Native + Expo 52, Expo Router 4
+- TypeScript
+- Supabase (Auth + Database)
+- axios, expo-image, react-native-reanimated, lucide-react-native
+
+## Yêu cầu
+
+- Node.js >= 18
+- Android Studio hoặc Xcode/Simulator để chạy bản dev
+
+## Cài đặt & Chạy
+
+1. Cài dependencies
+
+```
 npm install
+```
 
-# 2. Thay đổi supabase API key
+2. Tạo file môi trường `.env` ở thư mục gốc:
 
-.env.example -> .env
+```
+EXPO_PUBLIC_RAPIDAPI_EXERCISEDB_KEY=your_exercisedb_key
+EXPO_PUBLIC_SPOONACULAR_API_KEY=your_spoonacular_key
+EXPO_PUBLIC_SPOONACULAR_BASE_URL=https://api.spoonacular.com/recipes
+```
 
-![image](https://github.com/user-attachments/assets/4a87a4c1-56d1-4aaf-a0d7-d1e590902dc6)
+Lưu ý: Với Expo, mọi biến dùng ở client cần prefix `EXPO_PUBLIC_`.
 
-connect
-![image](https://github.com/user-attachments/assets/a78226ca-25b7-4157-8d8c-0b73ed9c0c1b)
+3. Cấu hình Supabase trong `lib/supabase.ts` (URL/anon key) và đảm bảo bảng `users` khớp với file `DATABASE.md`.
 
-thay api key
-![image](https://github.com/user-attachments/assets/b6a92bd7-a7b9-442d-a8de-52716f96e236)
+4. Khởi động dự án
 
+```
+npm run start
+```
 
+Chọn Android/iOS/Web để chạy. Nếu dùng Dev Client (khuyến nghị):
 
-# 3. URL Configuration
+```
+npx expo run:android
+# hoặc
+npx expo run:ios
+```
 
-![image](https://github.com/user-attachments/assets/57588817-f30d-4a47-ab98-1362123533d4)
+Sau khi build dev client xong, lần sau chỉ cần `npm run start` và "Reload" app.
 
-## UPDATE
+## Cấu trúc thư mục
 
-đổi cấu trúc thư mục
+```
+app/               # Màn hình, điều hướng (Expo Router)
+  (tabs)/          # Các tab chính: Trang chủ, Bài tập, Dinh dưỡng, ...
+  exercises/       # Danh sách bài tập theo nhóm cơ
+  exerciseDetail/  # Chi tiết bài tập
+components/        # Thành phần UI dùng chung
+context/           # Favorites, History, ...
+lib/               # API clients (exerciseDB, spoonacular), auth, supabase
+assets/            # Ảnh, biểu tượng
+```
 
-thêm nav bar
+## Các script hữu ích
 
-![Uploading image.png…]()
+```
+npm run start      # Chạy Metro/Expo
+npm run android    # Mở trên Android
+npm run ios        # Mở trên iOS
+npm run web        # Chạy web
+npm run lint       # Kiểm tra lint
+```
+
+## Ghi chú cấu hình API
+
+- `lib/spoonacular.ts` đã đọc API key và base URL từ biến môi trường (`EXPO_PUBLIC_SPOONACULAR_*`) và fallback sang `app.json > extra` nếu cần.
+- Đừng commit khóa thật lên GitHub. Sử dụng `.env` (đã ignore trong `.gitignore`).
 

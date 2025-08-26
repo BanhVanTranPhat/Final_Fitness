@@ -1,5 +1,5 @@
 // fitness-app-v0.2/app/(tabs)/exercises.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   ActivityIndicator,
   Image,
+  TextInput,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { fetchBodyParts } from "../../lib/exerciseDB"; // Đảm bảo đường dẫn đúng
@@ -34,6 +35,8 @@ export default function ExercisesScreen() {
   const [bodyParts, setBodyParts] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     const loadBodyParts = async () => {
@@ -81,6 +84,22 @@ export default function ExercisesScreen() {
     );
   };
 
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const data = await fetchBodyParts();
+      setBodyParts(data || []);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  const filtered = useMemo(() => {
+    if (!query.trim()) return bodyParts;
+    const q = query.trim().toLowerCase();
+    return bodyParts.filter((bp) => bp.toLowerCase().includes(q));
+  }, [bodyParts, query]);
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -102,12 +121,28 @@ export default function ExercisesScreen() {
       <StatusBar style="dark" />
       <Text style={styles.title}>Chọn Nhóm Cơ</Text>
       <FlatList
-        data={bodyParts}
+        data={filtered}
         renderItem={renderBodyPartItem}
         keyExtractor={(item) => item}
         numColumns={2} // Hiển thị 2 cột
         contentContainerStyle={styles.listContentContainer}
         columnWrapperStyle={styles.columnWrapper} // Style cho từng hàng
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        ListHeaderComponent={
+          <View style={styles.searchContainer}>
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Tìm nhóm cơ..."
+              placeholderTextColor="#888"
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+            />
+          </View>
+        }
       />
     </View>
   );
@@ -135,6 +170,16 @@ const styles = StyleSheet.create({
   },
   listContentContainer: {
     paddingBottom: 20,
+  },
+  searchContainer: {
+    backgroundColor: "#fff",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    marginBottom: 12,
+  },
+  searchInput: {
+    color: "#333",
   },
   columnWrapper: {
     justifyContent: "space-between", // Phân bố không gian giữa các item trong hàng
