@@ -93,3 +93,4 @@ npm run lint       # Kiểm tra lint
 - `lib/spoonacular.ts` đã đọc API key và base URL từ biến môi trường (`EXPO_PUBLIC_SPOONACULAR_*`) và fallback sang `app.json > extra` nếu cần.
 - Đừng commit khóa thật lên GitHub. Sử dụng `.env` (đã ignore trong `.gitignore`).
 
+git
